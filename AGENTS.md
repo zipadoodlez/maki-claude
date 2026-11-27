@@ -11,10 +11,12 @@ through the maki pack system, not as a builtin. One file does the work:
   and no extra headers.
 
 Login is the Claude Code OAuth flow with the hosted callback page: the browser
-shows a code and the user pastes it. A Lua hook cannot listen on a port, so
-there is no loopback callback. maki stores the tokens through
-`maki.provider.auth`. Keep the plugin to the provider: no commands, no files of
-its own.
+shows a code and the user pastes it. The paste is a second `maki auth login`
+run, because maki stops a hook that holds the Lua thread for five seconds and
+the browser round trip does not fit in that; the first run stores the verifier
+and returns. A Lua hook cannot listen on a port, so there is no loopback
+callback. maki stores the tokens through `maki.provider.auth`. Keep the plugin
+to the provider: no commands, no files of its own.
 
 ## Code guidelines
 

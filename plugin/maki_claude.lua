@@ -21,6 +21,7 @@ local SCOPES =
 local LONG_CONTEXT = 1000000
 local LONG_CONTEXT_SUFFIX = "-1m"
 local REFRESH_MARGIN_S = 300
+local PENDING_TTL_S = 600
 local PKCE_WAIT_MS = 10000
 -- Prints a random verifier, then its S256 challenge in standard base64.
 local PKCE_SCRIPT =
@@ -99,7 +100,12 @@ end
 
 local function auth(ctx, purpose)
   local creds = maki.provider.auth.get(ctx.slug)
-  if not creds then
+  if
+    not creds
+    or type(creds.access) ~= "string"
+    or type(creds.refresh) ~= "string"
+    or type(creds.expires) ~= "number"
+  then
     return fail(NEEDS_LOGIN, not_logged_in(ctx.slug))
   end
   if purpose == "refresh" or (purpose == "resolve" and creds.expires <= os.time() + REFRESH_MARGIN_S) then
@@ -141,11 +147,39 @@ local function list_models(ctx)
   return rows
 end
 
-local function login(ctx)
+-- maki stops a plugin hook that holds the Lua thread for five seconds, which
+-- a browser round trip does not fit in. The first run stores the verifier and
+-- returns; the next one only waits for the paste.
+local function remember_pending(slug, verifier)
+  local stored = maki.provider.auth.get(slug) or {}
+  stored.pending = verifier
+  stored.pending_expires = os.time() + PENDING_TTL_S
+  return maki.provider.auth.set(slug, stored)
+end
+
+local function forget_pending(slug)
+  local stored = maki.provider.auth.get(slug)
+  if not stored then
+    return
+  end
+  stored.pending = nil
+  stored.pending_expires = nil
+  if stored.access then
+    maki.provider.auth.set(slug, stored)
+  else
+    maki.provider.auth.clear(slug)
+  end
+end
+
+local function start_login(ctx)
   local verifier, challenge = pkce()
   if not verifier then
     ctx.print(challenge)
     return
+  end
+  local ok, err = remember_pending(ctx.slug, verifier)
+  if not ok then
+    return nil, "cannot store the pending login: " .. tostring(err)
   end
   -- The authorize page accepts the verifier as state, which is what pi sends.
   local query = {
@@ -161,12 +195,18 @@ local function login(ctx)
   local url = AUTHORIZE_URL .. "?" .. table.concat(query, "&")
   ctx.print("Log in to Claude in your browser:\n\n  " .. url .. "\n")
   ctx.open_url(url)
+  ctx.print("Approve, copy the code the page shows, then run `maki auth login " .. ctx.slug .. "` again and paste it.")
+end
+
+local function finish_login(ctx, verifier)
   local code, state = parse_code(ctx.prompt({ label = "Paste the code shown after you approve: " }) or "")
   if not code then
+    forget_pending(ctx.slug)
     ctx.print("No code entered, nothing was stored.")
     return
   end
   if state and state ~= verifier then
+    forget_pending(ctx.slug)
     ctx.print("OAuth state mismatch, start the login again.")
     return
   end
@@ -182,6 +222,15 @@ local function login(ctx)
     return nil, err
   end
   ctx.print("Logged in. Pick a model with /model.")
+end
+
+local function login(ctx)
+  local stored = maki.provider.auth.get(ctx.slug) or {}
+  local verifier = stored.pending
+  if type(verifier) ~= "string" or (stored.pending_expires or 0) <= os.time() then
+    return start_login(ctx)
+  end
+  return finish_login(ctx, verifier)
 end
 
 local function logout(ctx)

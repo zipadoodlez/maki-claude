@@ -31,14 +31,18 @@ maki.pack.add({
 ## Setup
 
 ```
-maki auth login claude
-maki auth login claude-work
+maki auth login claude        # prints the URL and opens the browser
+maki auth login claude        # paste the code the page shows
 ```
 
-Each login opens the browser. Approve the request, copy the code the page
-shows, and paste it into the terminal. maki stores the tokens in its state
-directory with mode 0600 and the plugin refreshes them on its own. The two
-slots are independent, so log in to one, the other, or both.
+The first run stores the PKCE verifier and returns, because maki stops a plugin
+hook that holds the Lua thread for five seconds and the browser round trip does
+not fit in that. Approve the request, copy the code, then run the same command
+again and paste it at the prompt. maki stores the tokens in its state directory
+with mode 0600 and the plugin refreshes them on its own.
+
+Run the same two steps for `claude-work`. The slots are independent, so log in
+to one, the other, or both.
 
 For a third account, add a row to `PROVIDERS` in `plugin/maki_claude.lua` and
 its slug to `providers` in `plugin.toml`.
