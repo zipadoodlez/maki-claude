@@ -14,7 +14,8 @@ local TOKEN_URL = API_URL .. "/v1/oauth/token"
 local MODELS_URL = API_URL .. "/v1/models?limit=1000"
 local API_VERSION = "2023-06-01"
 local REDIRECT_URI = "https://platform.claude.com/oauth/code/callback"
-local SCOPES = "user:inference user:profile"
+local SCOPES =
+  "org:create_api_key user:profile user:inference user:sessions:claude_code user:mcp_servers user:file_upload"
 local LONG_CONTEXT = 1000000
 local LONG_CONTEXT_SUFFIX = "-1m"
 local REFRESH_MARGIN_S = 300

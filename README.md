@@ -7,8 +7,9 @@ the Claude Code identity line as its own block, which maki sends as the
 provider's system prefix; nothing else about the request has to change.
 
 Fork of [bzzimmy/maki-claude](https://github.com/bzzimmy/maki-claude). This
-copy grants no `env` access, sends no `x-cc-atis` header, and asks the OAuth
-page only for `user:inference` and `user:profile`.
+copy grants no `env` access and sends no `x-cc-atis` experiment header. The
+OAuth scope set stays as upstream: Anthropic rejects anything narrower for
+this client.
 
 ## Requirements
 
