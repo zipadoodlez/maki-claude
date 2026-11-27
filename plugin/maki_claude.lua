@@ -21,7 +21,7 @@ local SCOPES =
 local LONG_CONTEXT = 1000000
 local LONG_CONTEXT_SUFFIX = "-1m"
 local REFRESH_MARGIN_S = 300
-local PENDING_TTL_S = 600
+local PENDING_TTL_S = 1800
 local PKCE_WAIT_MS = 10000
 -- Prints a random verifier, then its S256 challenge in standard base64.
 local PKCE_SCRIPT =
