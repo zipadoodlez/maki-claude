@@ -1,5 +1,5 @@
 min_maki_version = "0.7.0"
-providers = ["claude"]
+providers = ["claude", "claude-work"]
 
 # net reaches the API, the model list and the token endpoint, run calls openssl
 # for the login PKCE pair.

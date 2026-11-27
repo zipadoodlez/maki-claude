@@ -7,9 +7,9 @@ the Claude Code identity line as its own block, which maki sends as the
 provider's system prefix; nothing else about the request has to change.
 
 Fork of [bzzimmy/maki-claude](https://github.com/bzzimmy/maki-claude). This
-copy grants no `env` access and sends no `x-cc-atis` experiment header. The
-OAuth scope set stays as upstream: Anthropic rejects anything narrower for
-this client.
+copy grants no `env` access, sends no `x-cc-atis` experiment header, and keeps
+two account slots. The OAuth scope set stays as upstream: Anthropic rejects
+anything narrower for this client.
 
 ## Requirements
 
@@ -24,7 +24,7 @@ Add the package in `~/.config/maki/init.lua`:
 
 ```lua
 maki.pack.add({
-  { src = "https://github.com/bzzimmy/maki-claude", version = "main" },
+  { src = "https://github.com/zipadoodlez/maki-claude", version = "main" },
 })
 ```
 
@@ -32,17 +32,24 @@ maki.pack.add({
 
 ```
 maki auth login claude
+maki auth login claude-work
 ```
 
-Login opens the browser. Approve the request, copy the code the page shows,
-and paste it into the terminal. maki stores the tokens in its state directory
-with mode 0600 and the plugin refreshes them on its own.
+Each login opens the browser. Approve the request, copy the code the page
+shows, and paste it into the terminal. maki stores the tokens in its state
+directory with mode 0600 and the plugin refreshes them on its own. The two
+slots are independent, so log in to one, the other, or both.
+
+For a third account, add a row to `PROVIDERS` in `plugin/maki_claude.lua` and
+its slug to `providers` in `plugin.toml`.
 
 Pick a model with `/model`. The list comes from your subscription at runtime,
-under the `claude/` prefix. Like Claude Code, a model with a 1M context window
-is offered only with it, for example `claude/claude-opus-5-5-1m`.
+under the `claude/` and `claude-work/` prefixes, and the model you pick decides
+which account the session uses. Like Claude Code, a model with a 1M context
+window is offered only with it, for example `claude/claude-opus-5-5-1m`.
 
-- `maki auth logout claude` removes the stored tokens.
+- `maki auth logout claude` and `maki auth logout claude-work` remove the
+  stored tokens for that slot.
 - maki's own usage display shows the subscription quota.
 
 ## Permissions
@@ -57,7 +64,7 @@ Clone the repository and run the checks from its root. The Rust tests load
 the package through the real maki Lua host and need `cargo-nextest`.
 
 ```sh
-git clone https://github.com/bzzimmy/maki-claude.git
+git clone https://github.com/zipadoodlez/maki-claude.git
 cd maki-claude
 just check && just lint && just test
 ```

@@ -11,7 +11,9 @@ use serde_json::json;
 
 const PLUGIN_NAME: &str = "maki-claude";
 const SLUG: &str = "claude";
-const DISPLAY_NAME: &str = "Claude subscription";
+const DISPLAY_NAME: &str = "Claude (personal)";
+const SECOND_SLUG: &str = "claude-work";
+const SECOND_DISPLAY_NAME: &str = "Claude (work)";
 const NET_HOST: &str = "api.anthropic.com";
 const ACCESS: &str = "access-token";
 const FAR_FUTURE_S: u64 = 4102444800;
@@ -49,7 +51,9 @@ fn plugin_host() -> PluginHost {
 #[test]
 fn registers_a_login_provider() {
     let _host = plugin_host();
-    assert!(plugin::auth_providers().contains(&(SLUG.to_owned(), DISPLAY_NAME.to_owned())));
+    let providers = plugin::auth_providers();
+    assert!(providers.contains(&(SLUG.to_owned(), DISPLAY_NAME.to_owned())));
+    assert!(providers.contains(&(SECOND_SLUG.to_owned(), SECOND_DISPLAY_NAME.to_owned())));
 }
 
 #[test]

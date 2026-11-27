@@ -2,8 +2,10 @@
 -- The subscription token is accepted only when the system prompt opens with
 -- the Claude Code identity line as its own block, which is the system prefix.
 
-local SLUG = "claude"
-local DISPLAY_NAME = "Claude subscription"
+local PROVIDERS = {
+  { slug = "claude", name = "Claude (personal)" },
+  { slug = "claude-work", name = "Claude (work)" },
+}
 local IDENTITY = "You are Claude Code, Anthropic's official CLI for Claude."
 local CLIENT_ID = "9d1c250a-e61b-44d9-88ed-5944d1962f5e"
 local AUTHORIZE_URL = "https://claude.ai/oauth/authorize"
@@ -23,7 +25,9 @@ local PKCE_WAIT_MS = 10000
 -- Prints a random verifier, then its S256 challenge in standard base64.
 local PKCE_SCRIPT =
   'v=$(openssl rand -hex 32) && echo "$v" && printf %s "$v" | openssl dgst -sha256 -binary | openssl base64 -A'
-local NOT_LOGGED_IN = "not logged in to Claude: run `maki auth login claude`"
+local function not_logged_in(slug)
+  return "not logged in to Claude: run `maki auth login " .. slug .. "`"
+end
 -- maki replaces the message of a 401 with its own generic login hint.
 local NEEDS_LOGIN = 403
 local UNREACHABLE = 503
@@ -96,7 +100,7 @@ end
 local function auth(ctx, purpose)
   local creds = maki.provider.auth.get(ctx.slug)
   if not creds then
-    return fail(NEEDS_LOGIN, NOT_LOGGED_IN)
+    return fail(NEEDS_LOGIN, not_logged_in(ctx.slug))
   end
   if purpose == "refresh" or (purpose == "resolve" and creds.expires <= os.time() + REFRESH_MARGIN_S) then
     local err
@@ -185,14 +189,16 @@ local function logout(ctx)
   ctx.print("Claude tokens removed")
 end
 
-maki.provider.register({
-  slug = SLUG,
-  display_name = DISPLAY_NAME,
-  codec = "anthropic",
-  base_url = API_URL,
-  system_prefix = IDENTITY,
-  auth = auth,
-  list_models = list_models,
-  login = login,
-  logout = logout,
-})
+for _, provider in ipairs(PROVIDERS) do
+  maki.provider.register({
+    slug = provider.slug,
+    display_name = provider.name,
+    codec = "anthropic",
+    base_url = API_URL,
+    system_prefix = IDENTITY,
+    auth = auth,
+    list_models = list_models,
+    login = login,
+    logout = logout,
+  })
+end
