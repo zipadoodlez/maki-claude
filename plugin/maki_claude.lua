@@ -14,8 +14,7 @@ local TOKEN_URL = API_URL .. "/v1/oauth/token"
 local MODELS_URL = API_URL .. "/v1/models?limit=1000"
 local API_VERSION = "2023-06-01"
 local REDIRECT_URI = "https://platform.claude.com/oauth/code/callback"
-local SCOPES =
-  "org:create_api_key user:profile user:inference user:sessions:claude_code user:mcp_servers user:file_upload"
+local SCOPES = "user:inference user:profile"
 local LONG_CONTEXT = 1000000
 local LONG_CONTEXT_SUFFIX = "-1m"
 local REFRESH_MARGIN_S = 300
@@ -27,9 +26,6 @@ local NOT_LOGGED_IN = "not logged in to Claude: run `maki auth login claude`"
 -- maki replaces the message of a 401 with its own generic login hint.
 local NEEDS_LOGIN = 403
 local UNREACHABLE = 503
--- Claude Code sends this when the install is enrolled in a server-side
--- experiment. Override with CLAUDE_ATIS, or set it to "off" to omit the header.
-local ATIS_DEFAULT = "d5ce23808f17634f"
 
 -- A deliberate failure reaches the user as its message alone, where a raised
 -- error would read as a broken hook with a stack trace.
@@ -109,12 +105,7 @@ local function auth(ctx, purpose)
       return nil, err
     end
   end
-  local headers = { authorization = "Bearer " .. creds.access }
-  local atis = maki.uv.os_getenv("CLAUDE_ATIS") or ATIS_DEFAULT
-  if atis ~= "" and atis ~= "off" then
-    headers["x-cc-atis"] = atis
-  end
-  return { headers = headers }
+  return { headers = { authorization = "Bearer " .. creds.access } }
 end
 
 -- The models the subscription serves. Like Claude Code, a model with a 1M

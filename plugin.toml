@@ -2,9 +2,8 @@ min_maki_version = "0.7.0"
 providers = ["claude"]
 
 # net reaches the API, the model list and the token endpoint, run calls openssl
-# for the login PKCE pair, env reads the CLAUDE_ATIS override.
+# for the login PKCE pair.
 [permissions]
 net = true
 run = true
-env = true
 net_hosts = ["api.anthropic.com"]
